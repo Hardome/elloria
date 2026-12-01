@@ -1,4 +1,4 @@
-FROM node:26.13.0-alpine AS base
+FROM node:26.13.1-alpine AS base
 RUN npm install -g pnpm@12.16.1
 WORKDIR /app
 
@@ -19,7 +19,7 @@ COPY api/package.json ./api/package.json
 COPY web/package.json ./web/package.json
 RUN pnpm install --prod --frozen-lockfile --filter @elloria/api
 
-FROM node:26.13.0-alpine AS runner
+FROM node:26.13.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=5000
 COPY --from=production-dependencies --chown=node:node /app/node_modules ./node_modules
