@@ -1,5 +1,5 @@
-FROM node:26.13.0-alpine AS builder
-RUN npm install -g pnpm@12.16.1
+FROM node:26.15.1-alpine AS builder
+RUN npm install -g pnpm@12.31.0
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1 BACKEND_INTERNAL_URL=http://api:5000
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -10,7 +10,7 @@ RUN pnpm install --frozen-lockfile --filter @elloria/web
 COPY web ./web
 RUN pnpm --filter @elloria/web run build
 
-FROM node:26.13.0-alpine AS runner
+FROM node:26.15.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=builder --chown=node:node /app/web/.next/standalone ./
