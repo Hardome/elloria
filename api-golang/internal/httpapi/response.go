@@ -24,8 +24,10 @@ func writeError(w http.ResponseWriter, status int, label, code, message string) 
 
 func writeValidation(w http.ResponseWriter, details []errorDetail) {
 	writeJSON(w, 400, apiError{
-		Error: "Bad Request", Code: "invalid_request",
-		Message: "Ошибка проверки данных запроса", Details: details,
+		Error:   "Bad Request",
+		Code:    "invalid_request",
+		Message: "Ошибка проверки данных запроса",
+		Details: details,
 	})
 }
 
@@ -43,6 +45,7 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	if err != nil {
 		panic("не удалось сформировать JSON")
 	}
+
 	writeBytes(w, status, "application/json; charset=utf-8", body)
 }
 

@@ -1,17 +1,11 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
-	"io/fs"
-	"mime"
 	"net/http"
 	"os"
-	"path"
-	"strings"
 
 	swaggerfiles "github.com/swaggo/files/v2"
-	"go.yaml.in/yaml/v3"
 )
 
 const documentationHTML = `<!DOCTYPE html>
@@ -34,7 +28,7 @@ const documentationHTML = `<!DOCTYPE html>
 
 const swaggerInitializer = `window.onload = () => {
   window.ui = SwaggerUIBundle({
-    url: "/documentation/json",
+    url: "/documentation/yaml",
     dom_id: "#swagger-ui",
     presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
     layout: "StandaloneLayout",
@@ -42,64 +36,30 @@ const swaggerInitializer = `window.onload = () => {
   });
 };`
 
-type documentation struct {
-	yaml []byte
-	json []byte
-}
+func (server *Handler) registerDocumentation(contractPath string) error {
+	contract, err := os.ReadFile(contractPath)
 
-func loadDocumentation(contractPath string) (*documentation, error) {
-	source, err := os.ReadFile(contractPath)
 	if err != nil {
-		return nil, errors.New("не удалось прочитать OpenAPI")
+		return errors.New("не удалось прочитать OpenAPI")
 	}
-	var contract map[string]any
-	if err := yaml.Unmarshal(source, &contract); err != nil {
-		return nil, errors.New("некорректный OpenAPI")
-	}
-	data, err := json.Marshal(contract)
-	if err != nil {
-		return nil, errors.New("не удалось подготовить OpenAPI JSON")
-	}
-	return &documentation{yaml: source, json: data}, nil
-}
 
-func (docs *documentation) lookup(route string) http.HandlerFunc {
+	index := server.limited(staticResponse("text/html; charset=utf-8", []byte(documentationHTML)))
+	server.mux.HandleFunc("GET /documentation", index)
+	server.mux.HandleFunc("GET /documentation/{$}", index)
+	server.mux.HandleFunc("GET /documentation/yaml", server.limited(staticResponse("application/yaml", contract)))
+
 	const prefix = "/documentation/static/"
-	switch route {
-	case "/documentation", "/documentation/":
-		return staticResponse("text/html; charset=utf-8", []byte(documentationHTML))
-	case "/documentation/json":
-		return staticResponse("application/json; charset=utf-8", docs.json)
-	case "/documentation/yaml":
-		return staticResponse("application/x-yaml", docs.yaml)
-	case prefix + "swagger-initializer.js":
-		return staticResponse("application/javascript; charset=utf-8", []byte(swaggerInitializer))
-	case prefix + "index.html":
-		return func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Location", "/documentation/")
-			w.WriteHeader(http.StatusFound)
-		}
-	}
-	name, ok := strings.CutPrefix(route, prefix)
-	if !ok || name != path.Base(name) {
-		return nil
-	}
-	file, err := fs.Stat(swaggerfiles.FS, name)
-	if err != nil || file.IsDir() {
-		return nil
-	}
-	return func(w http.ResponseWriter, req *http.Request) {
-		data, err := fs.ReadFile(swaggerfiles.FS, name)
-		if err != nil {
-			notFound(w, req)
-			return
-		}
-		writeBytes(w, 200, mime.TypeByExtension(path.Ext(name)), data)
-	}
+	files := http.StripPrefix(prefix, http.FileServerFS(swaggerfiles.FS))
+	server.mux.HandleFunc("GET "+prefix+"{file}", server.limited(files.ServeHTTP))
+
+	initializer := staticResponse("text/javascript; charset=utf-8", []byte(swaggerInitializer))
+	server.mux.HandleFunc("GET "+prefix+"swagger-initializer.js", server.limited(initializer))
+
+	return nil
 }
 
 func staticResponse(contentType string, data []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, _ *http.Request) {
-		writeBytes(w, 200, contentType, data)
+		writeBytes(w, http.StatusOK, contentType, data)
 	}
 }
