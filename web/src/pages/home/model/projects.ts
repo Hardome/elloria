@@ -19,7 +19,7 @@ export const projects = [
     name: 'Проект «Serenity»',
     area: 147.3,
     price: 'от 17 600 000 ₽',
-    images: generateProjectImages('Serenity', 16, 'Serenity'),
+    images: generateProjectImages('Serenity', 15, 'Serenity'),
   },
   {
     id: 3,
