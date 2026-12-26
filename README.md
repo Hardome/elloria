@@ -23,13 +23,13 @@ API покрыт интеграционными тестами с PostgreSQL. CI
 
 ## Локальный запуск
 
-Требуются Node.js 26.13.0 LTS, pnpm 12.16.1 и Docker Compose v2. Команды выполняются из корня репозитория:
+Требуются Node.js 26.15.1 LTS, pnpm 12.31.0 и Docker Compose v2. Команды выполняются из корня репозитория:
 
 Если приложение подключено сабмодулем, выполняйте команды из `app`, а не из корня инфраструктуры.
 Зависимости устанавливаются внутри приложения; ссылки на родительский `node_modules` не нужны.
 
 ```sh
-npm install --global pnpm@12.16.1
+npm install --global pnpm@12.31.0
 pnpm install --frozen-lockfile
 cp api/.env.example api/.env
 cp web/.env.example web/.env.local
